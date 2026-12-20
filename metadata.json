@@ -1,0 +1,6 @@
+{
+  "name": "Devez Cabs",
+  "description": "Private hire cab booking service with live GPS tracking, automated driver matching, secure payments, driver trip dashboard, and ratings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,128 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated customer or driver profile and preferences for Devez Cabs.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "displayName": { "type": "string", "description": "Full display name." },
+        "email": { "type": "string", "description": "Optional email address (PII, owner-only)." },
+        "phone": { "type": "string", "description": "Optional phone number (PII, owner-only)." },
+        "photoUrl": { "type": "string", "description": "Optional avatar photo URL." },
+        "preferredRole": { "type": "string", "enum": ["RIDER", "DRIVER"], "description": "Active app mode." },
+        "riderRating": { "type": "number", "description": "Average rating as a rider (0-5)." },
+        "riderRatingCount": { "type": "integer", "description": "Total ratings received as a rider." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "preferredRole", "riderRating", "riderRatingCount", "createdAt", "updatedAt"]
+    },
+    "PaymentMethod": {
+      "title": "PaymentMethod",
+      "description": "PCI-safe tokenized payment method owned by a user. Never stores raw card numbers or CVV.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "methodType": { "type": "string", "enum": ["CARD", "GPAY", "CASH", "CORPORATE"] },
+        "brand": { "type": "string", "description": "Brand or label such as VISA, Mastercard, Google Pay, Cash." },
+        "last4": { "type": "string", "description": "Last 4 digits for card methods or empty string." },
+        "expiryLabel": { "type": "string", "description": "Card expiry MM/YY or empty string." },
+        "holderName": { "type": "string", "description": "Cardholder or account label." },
+        "tokenRef": { "type": "string", "description": "Non-sensitive local token reference." },
+        "defaultMethod": { "type": "boolean", "description": "Whether this is the default checkout method." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "methodType", "brand", "last4", "expiryLabel", "holderName", "tokenRef", "defaultMethod", "createdAt", "updatedAt"]
+    },
+    "DriverProfile": {
+      "title": "DriverProfile",
+      "description": "Public dispatch roster entry for online matching and GPS tracking (no PII).",
+      "type": "object",
+      "properties": {
+        "driverId": { "type": "string", "description": "Firebase Auth UID of the driver." },
+        "displayName": { "type": "string", "description": "Driver display name shown to matched rider." },
+        "vehicleModel": { "type": "string", "description": "Make and model of the private hire vehicle." },
+        "vehiclePlate": { "type": "string", "description": "Vehicle registration plate." },
+        "vehicleTier": { "type": "string", "enum": ["CLASSIC", "EXECUTIVE", "MPV"] },
+        "seatCount": { "type": "integer", "description": "Passenger seat count." },
+        "online": { "type": "boolean", "description": "True when driver is on duty." },
+        "availability": { "type": "string", "enum": ["AVAILABLE", "BUSY", "OFFLINE"] },
+        "latitude": { "type": "number", "description": "Latest GPS latitude." },
+        "longitude": { "type": "number", "description": "Latest GPS longitude." },
+        "heading": { "type": "number", "description": "GPS bearing in degrees (0-360)." },
+        "rating": { "type": "number", "description": "Average driver rating (0-5)." },
+        "tripCount": { "type": "integer", "description": "Completed trip count." },
+        "todayEarnings": { "type": "number", "description": "Accumulated earnings for today." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["driverId", "displayName", "vehicleModel", "vehiclePlate", "vehicleTier", "seatCount", "online", "availability", "latitude", "longitude", "heading", "rating", "tripCount", "todayEarnings", "createdAt", "updatedAt"]
+    },
+    "Ride": {
+      "title": "Ride",
+      "description": "Cab booking lifecycle, automated match details, real-time GPS tracking, payment status, and dual ratings.",
+      "type": "object",
+      "properties": {
+        "riderId": { "type": "string" },
+        "riderName": { "type": "string" },
+        "driverId": { "type": "string" },
+        "driverName": { "type": "string" },
+        "vehicleModel": { "type": "string" },
+        "vehiclePlate": { "type": "string" },
+        "vehicleTier": { "type": "string", "enum": ["CLASSIC", "EXECUTIVE", "MPV"] },
+        "pickupAddress": { "type": "string" },
+        "pickupLat": { "type": "number" },
+        "pickupLng": { "type": "number" },
+        "dropoffAddress": { "type": "string" },
+        "dropoffLat": { "type": "number" },
+        "dropoffLng": { "type": "number" },
+        "distanceKm": { "type": "number" },
+        "etaMinutes": { "type": "integer" },
+        "estimatedFare": { "type": "number" },
+        "finalFare": { "type": "number" },
+        "currency": { "type": "string", "enum": ["GBP", "USD", "INR", "EUR"] },
+        "status": { "type": "string", "enum": ["REQUESTED", "MATCHED", "EN_ROUTE_PICKUP", "ARRIVED", "IN_PROGRESS", "COMPLETED", "CANCELLED"] },
+        "paymentMethodLabel": { "type": "string" },
+        "paymentMethodType": { "type": "string", "enum": ["CARD", "GPAY", "CASH", "CORPORATE"] },
+        "paymentStatus": { "type": "string", "enum": ["PENDING", "AUTHORIZED", "PAID", "REFUNDED"] },
+        "paymentRef": { "type": "string" },
+        "driverLat": { "type": "number" },
+        "driverLng": { "type": "number" },
+        "riderRatingGiven": { "type": "integer" },
+        "riderFeedback": { "type": "string" },
+        "driverRatingGiven": { "type": "integer" },
+        "driverFeedback": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": [
+        "riderId", "riderName", "driverId", "driverName", "vehicleModel", "vehiclePlate",
+        "vehicleTier", "pickupAddress", "pickupLat", "pickupLng", "dropoffAddress",
+        "dropoffLat", "dropoffLng", "distanceKm", "etaMinutes", "estimatedFare", "finalFare",
+        "currency", "status", "paymentMethodLabel", "paymentMethodType", "paymentStatus",
+        "paymentRef", "driverLat", "driverLng", "riderRatingGiven", "riderFeedback",
+        "driverRatingGiven", "driverFeedback", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile document containing preferences and PII."
+    },
+    "/users/{userId}/paymentMethods/{methodId}": {
+      "schema": { "$ref": "#/entities/PaymentMethod" },
+      "description": "Owner-only tokenized payment methods."
+    },
+    "/drivers/{driverId}": {
+      "schema": { "$ref": "#/entities/DriverProfile" },
+      "description": "Driver dispatch profiles queried by online status for automated matching."
+    },
+    "/rides/{rideId}": {
+      "schema": { "$ref": "#/entities/Ride" },
+      "description": "Ride requests, live GPS tracking coordinates, payment status, and trip ratings."
+    }
+  }
+}

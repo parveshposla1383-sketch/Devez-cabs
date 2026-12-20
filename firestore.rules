@@ -1,0 +1,309 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidLat(v) {
+      return v is number && v >= -90 && v <= 90;
+    }
+
+    function isValidLng(v) {
+      return v is number && v >= -180 && v <= 180;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'userId', 'displayName', 'preferredRole', 'riderRating', 'riderRatingCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'displayName', 'email', 'phone', 'photoUrl', 'preferredRole',
+          'riderRating', 'riderRatingCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 160)) &&
+        (!('phone' in data) || data.phone == null || (data.phone is string && data.phone.size() <= 32)) &&
+        (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+        data.preferredRole in ['RIDER', 'DRIVER'] &&
+        data.riderRating is number && data.riderRating >= 0 && data.riderRating <= 5 &&
+        data.riderRatingCount is int && data.riderRatingCount >= 0 && data.riderRatingCount <= 1000000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPaymentMethod(data) {
+      return data.keys().hasAll([
+          'userId', 'methodType', 'brand', 'last4', 'expiryLabel',
+          'holderName', 'tokenRef', 'defaultMethod', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'methodType', 'brand', 'last4', 'expiryLabel',
+          'holderName', 'tokenRef', 'defaultMethod', 'createdAt', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.methodType in ['CARD', 'GPAY', 'CASH', 'CORPORATE'] &&
+        data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 30 &&
+        data.last4 is string && data.last4.size() <= 4 &&
+        data.expiryLabel is string && data.expiryLabel.size() <= 10 &&
+        data.holderName is string && data.holderName.size() <= 60 &&
+        data.tokenRef is string && data.tokenRef.size() >= 1 && data.tokenRef.size() <= 80 &&
+        data.defaultMethod is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDriverProfile(data) {
+      return data.keys().hasAll([
+          'driverId', 'displayName', 'vehicleModel', 'vehiclePlate', 'vehicleTier',
+          'seatCount', 'online', 'availability', 'latitude', 'longitude', 'heading',
+          'rating', 'tripCount', 'todayEarnings', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'driverId', 'displayName', 'vehicleModel', 'vehiclePlate', 'vehicleTier',
+          'seatCount', 'online', 'availability', 'latitude', 'longitude', 'heading',
+          'rating', 'tripCount', 'todayEarnings', 'createdAt', 'updatedAt'
+        ]) &&
+        data.driverId is string && data.driverId.size() >= 1 && data.driverId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.vehicleModel is string && data.vehicleModel.size() >= 1 && data.vehicleModel.size() <= 80 &&
+        data.vehiclePlate is string && data.vehiclePlate.size() >= 1 && data.vehiclePlate.size() <= 24 &&
+        data.vehicleTier in ['CLASSIC', 'EXECUTIVE', 'MPV'] &&
+        data.seatCount is int && data.seatCount >= 1 && data.seatCount <= 8 &&
+        data.online is bool &&
+        data.availability in ['AVAILABLE', 'BUSY', 'OFFLINE'] &&
+        isValidLat(data.latitude) &&
+        isValidLng(data.longitude) &&
+        data.heading is number && data.heading >= 0 && data.heading <= 360 &&
+        data.rating is number && data.rating >= 0 && data.rating <= 5 &&
+        data.tripCount is int && data.tripCount >= 0 && data.tripCount <= 1000000 &&
+        data.todayEarnings is number && data.todayEarnings >= 0 && data.todayEarnings <= 100000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRide(data) {
+      return data.keys().size() == 31 &&
+        data.keys().hasOnly([
+          'riderId', 'riderName', 'driverId', 'driverName', 'vehicleModel', 'vehiclePlate',
+          'vehicleTier', 'pickupAddress', 'pickupLat', 'pickupLng', 'dropoffAddress',
+          'dropoffLat', 'dropoffLng', 'distanceKm', 'etaMinutes', 'estimatedFare', 'finalFare',
+          'currency', 'status', 'paymentMethodLabel', 'paymentMethodType', 'paymentStatus',
+          'paymentRef', 'driverLat', 'driverLng', 'riderRatingGiven', 'riderFeedback',
+          'driverRatingGiven', 'driverFeedback', 'createdAt', 'updatedAt'
+        ]) &&
+        data.riderId is string && data.riderId.size() <= 128 &&
+        data.riderName is string && data.riderName.size() <= 80 &&
+        data.driverId is string && data.driverId.size() <= 128 &&
+        data.driverName is string && data.driverName.size() <= 80 &&
+        data.vehicleModel is string && data.vehicleModel.size() <= 80 &&
+        data.vehiclePlate is string && data.vehiclePlate.size() <= 24 &&
+        data.vehicleTier in ['CLASSIC', 'EXECUTIVE', 'MPV'] &&
+        data.pickupAddress is string && data.pickupAddress.size() <= 200 &&
+        isValidLat(data.pickupLat) && isValidLng(data.pickupLng) &&
+        data.dropoffAddress is string && data.dropoffAddress.size() <= 200 &&
+        isValidLat(data.dropoffLat) && isValidLng(data.dropoffLng) &&
+        data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 500 &&
+        data.etaMinutes is int && data.etaMinutes >= 0 && data.etaMinutes <= 600 &&
+        data.estimatedFare is number && data.estimatedFare >= 0 && data.estimatedFare <= 10000 &&
+        data.finalFare is number && data.finalFare >= 0 && data.finalFare <= 10000 &&
+        data.currency in ['GBP', 'USD', 'INR', 'EUR'] &&
+        data.status in ['REQUESTED', 'MATCHED', 'EN_ROUTE_PICKUP', 'ARRIVED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'] &&
+        data.paymentMethodLabel is string && data.paymentMethodLabel.size() <= 60 &&
+        data.paymentMethodType in ['CARD', 'GPAY', 'CASH', 'CORPORATE'] &&
+        data.paymentStatus in ['PENDING', 'AUTHORIZED', 'PAID', 'REFUNDED'] &&
+        data.paymentRef is string && data.paymentRef.size() <= 64 &&
+        isValidLat(data.driverLat) && isValidLng(data.driverLng) &&
+        data.riderRatingGiven is int && data.riderRatingGiven >= 0 && data.riderRatingGiven <= 5 &&
+        data.riderFeedback is string && data.riderFeedback.size() <= 300 &&
+        data.driverRatingGiven is int && data.driverRatingGiven >= 0 && data.driverRatingGiven <= 5 &&
+        data.driverFeedback is string && data.driverFeedback.size() <= 300 &&
+        isValidTimestamp(data.createdAt) && isValidTimestamp(data.updatedAt);
+    }
+
+    function canRiderUpdateRide() {
+      return (
+        // Cancel before terminal state
+        (!(existing().status in ['COMPLETED', 'CANCELLED']) &&
+          incoming().status == 'CANCELLED' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'updatedAt'])) ||
+        // Automated driver match on REQUESTED ride
+        (existing().status == 'REQUESTED' &&
+          incoming().status == 'MATCHED' &&
+          incoming().driverId.size() > 0 &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'driverId', 'driverName', 'vehicleModel', 'vehiclePlate',
+            'etaMinutes', 'driverLat', 'driverLng', 'status', 'updatedAt'
+          ])) ||
+        // Rate completed trip
+        (existing().status == 'COMPLETED' &&
+          incoming().riderRatingGiven >= 1 &&
+          incoming().riderRatingGiven <= 5 &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'riderRatingGiven', 'riderFeedback', 'updatedAt'
+          ]))
+      );
+    }
+
+    function canDriverUpdateRide() {
+      return (
+        // Accept open REQUESTED ride or confirm MATCHED ride
+        ((existing().status == 'REQUESTED' ||
+            (existing().status == 'MATCHED' && existing().driverId == request.auth.uid)) &&
+          incoming().driverId == request.auth.uid &&
+          incoming().status in ['MATCHED', 'EN_ROUTE_PICKUP'] &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'driverId', 'driverName', 'vehicleModel', 'vehiclePlate',
+            'etaMinutes', 'driverLat', 'driverLng', 'status', 'updatedAt'
+          ])) ||
+        // Decline MATCHED ride (back to REQUESTED queue)
+        (existing().driverId == request.auth.uid &&
+          existing().status == 'MATCHED' &&
+          incoming().driverId == '' &&
+          incoming().status == 'REQUESTED' &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'driverId', 'driverName', 'vehicleModel', 'vehiclePlate', 'status', 'updatedAt'
+          ])) ||
+        // Progress trip status, live GPS, final fare & payment
+        (existing().driverId == request.auth.uid &&
+          !(existing().status in ['COMPLETED', 'CANCELLED', 'REQUESTED']) &&
+          incoming().driverId == existing().driverId &&
+          incoming().status in ['EN_ROUTE_PICKUP', 'ARRIVED', 'IN_PROGRESS', 'COMPLETED'] &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'driverLat', 'driverLng', 'etaMinutes', 'finalFare', 'paymentStatus', 'updatedAt'
+          ])) ||
+        // Rate passenger after completion
+        (existing().driverId == request.auth.uid &&
+          existing().status == 'COMPLETED' &&
+          incoming().driverRatingGiven >= 1 &&
+          incoming().driverRatingGiven <= 5 &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'driverRatingGiven', 'driverFeedback', 'updatedAt'
+          ]))
+      );
+    }
+
+    // 1. User Profiles (PII isolated to owner)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == request.auth.uid;
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'phone', 'photoUrl', 'preferredRole',
+                         'riderRating', 'riderRatingCount', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // 2. Tokenized Payment Methods (strictly owner-only)
+      match /paymentMethods/{methodId} {
+        allow get: if isOwner(userId) && isValidId(methodId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(methodId) &&
+                         isValidPaymentMethod(incoming()) &&
+                         incoming().userId == request.auth.uid;
+        allow update: if isOwner(userId) &&
+                         isValidId(methodId) &&
+                         isValidPaymentMethod(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'brand', 'expiryLabel', 'holderName', 'defaultMethod', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(methodId);
+      }
+    }
+
+    // 3. Driver Dispatch Roster (no PII; readable when online for automated matching)
+    match /drivers/{driverId} {
+      allow get: if isSignedIn() && isValidId(driverId);
+      allow list: if isSignedIn() && (
+        resource.data.online == true ||
+        resource.data.driverId == request.auth.uid
+      );
+      allow create: if isOwner(driverId) &&
+                       isValidId(driverId) &&
+                       isValidDriverProfile(incoming()) &&
+                       incoming().driverId == request.auth.uid;
+      allow update: if isOwner(driverId) &&
+                       isValidId(driverId) &&
+                       isValidDriverProfile(incoming()) &&
+                       incoming().driverId == existing().driverId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'vehicleModel', 'vehiclePlate', 'vehicleTier', 'seatCount',
+                         'online', 'availability', 'latitude', 'longitude', 'heading',
+                         'rating', 'tripCount', 'todayEarnings', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(driverId) && isValidId(driverId);
+    }
+
+    // 4. Rides (lifecycle, live GPS, automated matching, payment status, dual ratings)
+    match /rides/{rideId} {
+      allow get: if isSignedIn() && isValidId(rideId) && (
+        existing().riderId == request.auth.uid ||
+        existing().driverId == request.auth.uid ||
+        existing().status == 'REQUESTED' ||
+        existing().status == 'MATCHED'
+      );
+      allow list: if isSignedIn() && (
+        resource.data.riderId == request.auth.uid ||
+        resource.data.driverId == request.auth.uid ||
+        resource.data.status == 'REQUESTED'
+      );
+      allow create: if isSignedIn() &&
+                       isValidId(rideId) &&
+                       isValidRide(incoming()) &&
+                       incoming().riderId == request.auth.uid &&
+                       incoming().status in ['REQUESTED', 'MATCHED'] &&
+                       incoming().riderRatingGiven == 0 &&
+                       incoming().driverRatingGiven == 0;
+      allow update: if isSignedIn() &&
+                       isValidId(rideId) &&
+                       incoming().riderId == existing().riderId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidRide(incoming()) &&
+                       ((existing().riderId == request.auth.uid && canRiderUpdateRide()) ||
+                         canDriverUpdateRide());
+      allow delete: if isSignedIn() &&
+                       isValidId(rideId) &&
+                       existing().riderId == request.auth.uid &&
+                       existing().status in ['REQUESTED', 'CANCELLED'];
+    }
+  }
+}

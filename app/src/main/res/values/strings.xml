@@ -1,0 +1,37 @@
+<resources>
+    <string name="app_name">Devez Cabs</string>
+    <string name="brand_tagline">Private Hire Taxi Services</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_in_headline">Executive Rides,\nOn Your Schedule</string>
+    <string name="sign_in_subtitle">Real-time GPS tracking, automated driver matching, secure tokenized payments, and seamless driver dispatch.</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="nav_ride">Ride</string>
+    <string name="nav_driver">Driver</string>
+    <string name="nav_trips">Trips</string>
+    <string name="nav_wallet">Wallet</string>
+    <string name="pickup_label">Pickup location</string>
+    <string name="dropoff_label">Drop-off destination</string>
+    <string name="use_current_gps">Use live GPS</string>
+    <string name="request_ride">Request Ride</string>
+    <string name="cancel_ride">Cancel Ride</string>
+    <string name="matching_driver">Matching nearest available cab…</string>
+    <string name="location_permission_title">Enable GPS Tracking</string>
+    <string name="location_permission_body">Grant location access so Devez Cabs can pin your pickup spot and track drivers in real time.</string>
+    <string name="grant_location">Allow Location</string>
+    <string name="driver_go_online">Go Online</string>
+    <string name="driver_go_offline">Go Offline</string>
+    <string name="driver_accept">Accept Trip</string>
+    <string name="driver_decline">Decline</string>
+    <string name="driver_arrived">Mark Arrived</string>
+    <string name="driver_start_trip">Start Trip</string>
+    <string name="driver_complete_trip">Complete &amp; Settle</string>
+    <string name="rate_trip_title">Rate Your Trip</string>
+    <string name="rate_passenger_title">Rate Your Passenger</string>
+    <string name="submit_rating">Submit Rating</string>
+    <string name="add_payment_method">Add Card</string>
+    <string name="demo_payment_notice">Demo Checkout — Card details are validated in memory and tokenized locally. Full card numbers and CVVs are never stored.</string>
+    <string name="cd_brand_banner">Devez Cabs navy blue private hire sedan banner</string>
+    <string name="cd_recenter_gps">Recenter map on live GPS</string>
+    <string name="cd_navigate_maps">Open turn-by-turn navigation</string>
+    <string name="cd_share_receipt">Share trip receipt</string>
+</resources>
